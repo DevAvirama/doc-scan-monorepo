@@ -3,18 +3,28 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 
-from src.api.deps import get_document_extractor
+from src.api.deps import get_document_extractor, get_rate_limiter
+from src.core.security import SlidingWindowRateLimiter
 from src.domain.schemas import DocumentType, ExtractedData, ReceiptItem
 from src.main import app
 from src.services.extractor import DocumentExtractorService
 
 
 class MockDocumentExtractorService(DocumentExtractorService):
-    def __init__(self):
-        # No requiere API Key real para tests
+    def __init__(self, result: ExtractedData | None = None, error: Exception | None = None):
         super().__init__(api_key="mock_key_for_testing")
+        self._result = result
+        self._error = error
+        self.last_mime_type: str | None = None
 
-    def extract(self, image_bytes: bytes) -> ExtractedData:
+    async def extract(
+        self, payload_bytes: bytes, mime_type: str = "image/jpeg"
+    ) -> ExtractedData:
+        self.last_mime_type = mime_type
+        if self._error is not None:
+            raise self._error
+        if self._result is not None:
+            return self._result
         return ExtractedData(
             merchant_name="Comercio de Prueba S.A.S.",
             document_type=DocumentType.RECEIPT,
@@ -36,13 +46,21 @@ class MockDocumentExtractorService(DocumentExtractorService):
 
 
 @pytest.fixture
-def client():
-    # Inyectamos el mock reemplazando la dependencia real
-    mock_extractor = MockDocumentExtractorService()
-    app.dependency_overrides[get_document_extractor] = lambda: mock_extractor
+def mock_extractor():
+    return MockDocumentExtractorService()
 
-    with TestClient(app) as test_client:
+
+@pytest.fixture
+def test_rate_limiter():
+    return SlidingWindowRateLimiter(max_requests=20, window_seconds=60)
+
+
+@pytest.fixture
+def client(mock_extractor, test_rate_limiter):
+    app.dependency_overrides[get_document_extractor] = lambda: mock_extractor
+    app.dependency_overrides[get_rate_limiter] = lambda: test_rate_limiter
+
+    with TestClient(app, raise_server_exceptions=False) as test_client:
         yield test_client
 
-    # Limpieza al finalizar los tests
     app.dependency_overrides.clear()

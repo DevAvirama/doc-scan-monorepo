@@ -7,10 +7,26 @@ class Settings(BaseSettings):
     )
 
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-3.8-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_timeout_seconds: float = 22.0
+    gemini_max_output_tokens: int = 1200
+
     blur_threshold: float = 80.0
     max_image_dimension: int = 1920
+    max_file_size_bytes: int = 5 * 1024 * 1024  # 5 MB
+    max_body_size_bytes: int = 5 * 1024 * 1024 + 65_536  # 5 MB + multipart overhead
+
+    rate_limit_requests: int = 6
+    rate_limit_window_seconds: int = 60
+
+    allowed_origins: str = (
+        "https://www.santiagoavirama.dev,https://santiagoavirama.dev,http://localhost:3000"
+    )
     environment: str = "development"
+
+    @property
+    def allowed_origins_list(self) -> list[str]:
+        return [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
 
 
 settings = Settings()

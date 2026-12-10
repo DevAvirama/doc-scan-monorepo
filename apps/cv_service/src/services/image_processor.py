@@ -29,7 +29,7 @@ class ImageProcessorService:
         variance = float(laplacian.var())
         return round(variance, 2)
 
-    def process(self, raw_bytes: bytes) -> ProcessedImage:
+    def process(self, raw_bytes: bytes, media_type: str = "image/jpeg") -> ProcessedImage:
         # 1. Decodificar bytes en memoria sin escribir en disco
         np_arr = np.frombuffer(raw_bytes, np.uint8)
         image = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
@@ -42,7 +42,12 @@ class ImageProcessorService:
         blur_score = self.calculate_blur_score(gray)
         is_blurry = blur_score < self.blur_threshold
 
-        metrics = QualityMetrics(is_blurry=is_blurry, blur_score=blur_score)
+        metrics = QualityMetrics(
+            is_blurry=is_blurry,
+            blur_score=blur_score,
+            media_type=media_type,
+            blur_check_applicable=True,
+        )
 
         # 3. Redimensionar si supera la dimensión máxima manteniendo la relación de aspecto
         h, w = image.shape[:2]
