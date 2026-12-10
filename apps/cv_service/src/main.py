@@ -11,7 +11,7 @@ from src.core.security import BodySizeLimitMiddleware, apply_cors_headers
 
 app = FastAPI(
     title="Doc-Scan Multimodal Extraction API",
-    version="1.0.0",
+    version="1.1.0",
     description=(
         "Microservicio de extracción multimodal efímera (imágenes y PDF) con OpenCV, "
         "Gemini Structured Outputs y verificación aritmética determinista."
@@ -44,13 +44,15 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> JSONRe
 
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    """Evita filtrar stack traces o secretos y preserva cabeceras CORS."""
+    """Evita filtrar stack traces, rutas literales arbitrarias o secretos y preserva CORS."""
+    route = request.scope.get("route")
+    route_template = getattr(route, "path", "<unmatched>")
     log_event(
         "unhandled_exception",
         level=logging.ERROR,
         status_code=500,
         method=request.method,
-        path=request.url.path,
+        route=route_template,
         error_type=type(exc).__name__,
     )
     res = JSONResponse(

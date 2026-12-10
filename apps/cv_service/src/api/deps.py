@@ -1,3 +1,4 @@
+import asyncio
 from functools import lru_cache
 
 from src.core.config import settings
@@ -29,4 +30,10 @@ def get_rate_limiter() -> SlidingWindowRateLimiter:
     return SlidingWindowRateLimiter(
         max_requests=settings.rate_limit_requests,
         window_seconds=settings.rate_limit_window_seconds,
+        max_keys=settings.rate_limit_max_keys,
     )
+
+
+@lru_cache
+def get_cv_semaphore() -> asyncio.Semaphore:
+    return asyncio.Semaphore(settings.max_concurrent_cv_workers)

@@ -59,6 +59,10 @@ class ExtractedData(BaseModel):
 class ArithmeticVerification(BaseModel):
     model_config = ConfigDict(frozen=True)
 
+    verification_performed: bool = Field(
+        default=True,
+        description="False cuando el documento no trae ítems desglosados para contrastar suma independiente",
+    )
     is_consistent: bool = Field(
         ..., description="True si los subtotales, impuestos y total cuadran dentro de tolerancia"
     )
